@@ -80,12 +80,6 @@ public class GUIDisplay extends JFrame {
         panel.setBorder(new EmptyBorder(25, 25, 25, 25));
         panel.setBackground(new java.awt.Color(45, 52, 54));
 
-        // Header Title
-        JLabel titleLabel = new JLabel("CHESS WORLD CHAMPIONSHIP", JLabel.CENTER);
-        titleLabel.setFont(new Font("Georgia", Font.BOLD, 32));
-        titleLabel.setForeground(new java.awt.Color(253, 203, 110));
-        panel.add(titleLabel, BorderLayout.NORTH);
-
         // Center Area Split into Left (Setup) and Right (Stats/Loads)
         JPanel centerPanel = new JPanel(new GridLayout(1, 2, 25, 25));
         centerPanel.setOpaque(false);
@@ -259,12 +253,11 @@ public class GUIDisplay extends JFrame {
             for (int c = 0; c < 8; c++) {
                 JButton btn = new JButton();
                 btn.setFocusPainted(false);
-                btn.setFont(new Font("SansSerif", Font.PLAIN, 42));
+                btn.setFont(new Font("SansSerif", Font.BOLD, 18));
                 btn.setOpaque(true);
                 btn.setBorderPainted(false);
-                // Assign alternating color
-                java.awt.Color bg = ((r + c) % 2 == 1) ? COLOR_LIGHT : COLOR_DARK;
-                btn.setBackground(bg);
+                btn.setBackground(java.awt.Color.WHITE);
+                btn.setForeground(java.awt.Color.BLACK);
                 boardButtons[r][c] = btn;
                 gridPanel.add(btn);
             }
@@ -387,7 +380,8 @@ public class GUIDisplay extends JFrame {
     }
 
     public void setTurnIndicator(Color color) {
-        turnIndicatorLabel.setText("Turn: " + color.toString());
+        String label = (color == Color.WHITE) ? "White's Turn" : "Black's Turn";
+        turnIndicatorLabel.setText(label);
     }
 
     public void setCheckStatus(String status) {
@@ -401,29 +395,11 @@ public class GUIDisplay extends JFrame {
                 // Reset background to default grid color
                 java.awt.Color bg = ((r + c) % 2 == 1) ? COLOR_LIGHT : COLOR_DARK;
                 btn.setBackground(bg);
+                btn.setForeground(java.awt.Color.BLACK);
 
                 Piece piece = board.getPiece(new Position(r, c));
                 if (piece != null) {
                     btn.setText(getPieceSymbol(piece));
-                    // Highlight colors slightly to make readable on both tile backgrounds
-                    if (piece.getColor() == Color.WHITE) {
-                        btn.setForeground(new java.awt.Color(255, 255, 255));
-                        // Add shadow to make white text visible on light tiles
-                        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI() {
-                            @Override
-                            protected void paintText(Graphics g, AbstractButton b, Rectangle textRect, String text) {
-                                Graphics2D g2d = (Graphics2D) g;
-                                g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                                g2d.setColor(java.awt.Color.BLACK);
-                                g2d.drawString(text, textRect.x + 1, textRect.y + g2d.getFontMetrics().getAscent() + 1);
-                                g2d.setColor(java.awt.Color.WHITE);
-                                g2d.drawString(text, textRect.x, textRect.y + g2d.getFontMetrics().getAscent());
-                            }
-                        });
-                    } else {
-                        btn.setForeground(new java.awt.Color(33, 33, 33));
-                        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
-                    }
                 } else {
                     btn.setText("");
                 }
@@ -441,14 +417,16 @@ public class GUIDisplay extends JFrame {
         StringBuilder sb = new StringBuilder();
         int count = 1;
         for (int i = 0; i < history.size(); i += 2) {
-            sb.append(count).append(". ").append(history.get(i).toAlgebraic());
+            sb.append(count).append(". ").append(history.get(i).toString());
             if (i + 1 < history.size()) {
-                sb.append("   ").append(history.get(i + 1).toAlgebraic());
+                sb.append("   ").append(history.get(i + 1).toString());
             }
             sb.append("\n");
             count++;
         }
         moveHistoryArea.setText(sb.toString());
+        // Auto-scroll to bottom
+        moveHistoryArea.setCaretPosition(moveHistoryArea.getDocument().getLength());
     }
 
     public String showSaveGameDialog() {
@@ -485,15 +463,18 @@ public class GUIDisplay extends JFrame {
         if (p == null) return "";
         boolean isWhite = p.getColor() == Color.WHITE;
         String type = p.getType();
+        String letter;
         switch (type) {
-            case "King":   return isWhite ? "\u2654" : "\u265A";
-            case "Queen":  return isWhite ? "\u2655" : "\u265B";
-            case "Rook":   return isWhite ? "\u2656" : "\u265C";
-            case "Bishop": return isWhite ? "\u2657" : "\u265D";
-            case "Knight": return isWhite ? "\u2658" : "\u265E";
-            case "Pawn":   return isWhite ? "\u2659" : "\u265F";
+            case "King":   letter = "K"; break;
+            case "Queen":  letter = "Q"; break;
+            case "Rook":   letter = "R"; break;
+            case "Bishop": letter = "B"; break;
+            case "Knight": letter = "N"; break;
+            case "Pawn":   letter = "P"; break;
             default:       return "";
         }
+        // White = uppercase, Black = lowercase so they look distinct
+        return isWhite ? letter : letter.toLowerCase();
     }
 
     // ----------------------------------------------------------- Event Listeners

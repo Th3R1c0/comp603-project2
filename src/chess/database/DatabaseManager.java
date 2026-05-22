@@ -15,16 +15,11 @@ public class DatabaseManager {
 
     private static DatabaseManager instance;
     private static final String DB_URL = "jdbc:derby:chessDB;create=true";
-    private static final String DRIVER = "org.apache.derby.jdbc.EmbeddedDriver";
 
     private DatabaseManager() {
-        try {
-            // Load embedded Derby driver
-            Class.forName(DRIVER);
-            initializeDatabase();
-        } catch (ClassNotFoundException e) {
-            System.err.println("Derby driver not found on classpath: " + e.getMessage());
-        }
+        // Derby 10.15+ auto-registers its driver via JDBC 4.0 service loader.
+        // Class.forName() is not needed and is intentionally omitted.
+        initializeDatabase();
     }
 
     public static synchronized DatabaseManager getInstance() {
@@ -67,12 +62,6 @@ public class DatabaseManager {
                    + ")";
         try (Statement stmt = conn.createStatement()) {
             stmt.executeUpdate(sql);
-            System.out.println("Created PLAYERS table.");
-            
-            // Insert some default mock players for quick testing
-            stmt.executeUpdate("INSERT INTO PLAYERS (username, wins, losses, draws) VALUES ('Alice', 10, 5, 2)");
-            stmt.executeUpdate("INSERT INTO PLAYERS (username, wins, losses, draws) VALUES ('Bob', 5, 10, 2)");
-            stmt.executeUpdate("INSERT INTO PLAYERS (username, wins, losses, draws) VALUES ('Charlie', 2, 2, 0)");
         }
     }
 
