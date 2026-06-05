@@ -9,35 +9,32 @@ import chess.pieces.Piece;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.ActionListener;
 import java.util.List;
-import java.util.ArrayList;
 
 /**
- * Swing Graphical User Interface for the Chess Game.
- * Follows MVC (View layer) and uses CardLayout for navigation.
+ * Swing GUI for the two-player local Chess Game.
+ * View layer of MVC — no game logic here.
  */
 public class GUIDisplay extends JFrame {
 
+    // ----------------------------------------------------------------- Layout
     private final CardLayout cardLayout;
     private final JPanel containerPanel;
 
-    // --- Dashboard Panel Components ---
-    private JComboBox<String> whitePlayerCombo;
-    private JComboBox<String> blackPlayerCombo;
-    private JTextField newPlayerField;
-    private JButton registerPlayerBtn;
+    // ----------------------------------------------------------------- Menu
+    private JTextField whiteNameField;
+    private JTextField blackNameField;
     private JButton startGameBtn;
-    private JTable leaderboardTable;
-    private DefaultTableModel leaderboardModel;
     private JList<String> savedGamesList;
     private DefaultListModel<String> savedGamesListModel;
     private JButton loadGameBtn;
     private JButton deleteGameBtn;
 
-    // --- Game Panel Components ---
+    // ----------------------------------------------------------------- Game
     private final JButton[][] boardButtons = new JButton[8][8];
     private JLabel matchTitleLabel;
     private JLabel turnIndicatorLabel;
@@ -45,426 +42,354 @@ public class GUIDisplay extends JFrame {
     private JTextArea moveHistoryArea;
     private JButton saveGameBtn;
     private JButton resignBtn;
-    private JButton exitBtn;
+    private JButton backMenuBtn;
 
-    // --- Tile Colors ---
-    private static final java.awt.Color COLOR_LIGHT = new java.awt.Color(240, 217, 181);
-    private static final java.awt.Color COLOR_DARK = new java.awt.Color(181, 136, 99);
-    private static final java.awt.Color COLOR_SELECTED = new java.awt.Color(247, 236, 121);
-    private static final java.awt.Color COLOR_HIGHLIGHT = new java.awt.Color(130, 200, 130);
+    // ----------------------------------------------------------------- Colors
+    private static final Color BOARD_LIGHT   = new Color(240, 217, 181);
+    private static final Color BOARD_DARK    = new Color(181, 136, 99);
+    private static final Color SEL_COLOR     = new Color(247, 236, 121);
+    private static final Color HINT_COLOR    = new Color(106, 176, 76, 180);
+    private static final Color BG_DARK       = new Color(30, 30, 30);
+    private static final Color BG_PANEL      = new Color(45, 45, 45);
+    private static final Color TEXT_LIGHT    = new Color(230, 230, 230);
+    private static final Color ACCENT        = new Color(101, 67, 33);   // chess brown
 
     public GUIDisplay() {
-        super("Premium Chess Engine");
+        super("Chess");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1000, 700);
+        setSize(980, 680);
+        setMinimumSize(new Dimension(900, 600));
         setLocationRelativeTo(null);
 
-        cardLayout = new CardLayout();
-        containerPanel = new JPanel(cardLayout);
-
-        // Build Panels
-        JPanel dashboardPanel = createDashboardPanel();
-        JPanel gamePanel = createGamePanel();
-
-        containerPanel.add(dashboardPanel, "DASHBOARD");
-        containerPanel.add(gamePanel, "GAME");
+        cardLayout      = new CardLayout();
+        containerPanel  = new JPanel(cardLayout);
+        containerPanel.add(createMenuPanel(), "MENU");
+        containerPanel.add(createGamePanel(), "GAME");
 
         add(containerPanel);
-        cardLayout.show(containerPanel, "DASHBOARD");
+        cardLayout.show(containerPanel, "MENU");
     }
 
-    // ------------------------------------------------------------- Layout Setup
+    // =========================================================== MENU PANEL ==
 
-    private JPanel createDashboardPanel() {
-        JPanel panel = new JPanel(new BorderLayout(15, 15));
-        panel.setBorder(new EmptyBorder(25, 25, 25, 25));
-        panel.setBackground(new java.awt.Color(45, 52, 54));
+    private JPanel createMenuPanel() {
+        JPanel root = new JPanel(new GridBagLayout());
+        root.setBackground(BG_DARK);
 
-        // Center Area Split into Left (Setup) and Right (Stats/Loads)
-        JPanel centerPanel = new JPanel(new GridLayout(1, 2, 25, 25));
-        centerPanel.setOpaque(false);
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(BG_PANEL);
+        card.setBorder(new EmptyBorder(30, 40, 30, 40));
+        card.setMaximumSize(new Dimension(480, 600));
 
-        // Left Panel: Match Setup
-        JPanel leftPanel = new JPanel(new BorderLayout(15, 15));
-        leftPanel.setOpaque(false);
+        // Title
+        JLabel title = new JLabel("Chess", JLabel.CENTER);
+        title.setFont(new Font("Georgia", Font.BOLD, 42));
+        title.setForeground(new Color(205, 170, 100));
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        card.add(title);
+        card.add(Box.createVerticalStrut(6));
 
-        // Registration Sub-panel
-        JPanel regPanel = new JPanel(new BorderLayout(10, 10));
-        regPanel.setOpaque(false);
-        regPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(223, 230, 233), 1),
-                " Register New Competitor ",
-                0, 0,
-                new Font("SansSerif", Font.BOLD, 14),
-                new java.awt.Color(223, 230, 233)
-        ));
-        newPlayerField = new JTextField();
-        newPlayerField.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        registerPlayerBtn = new JButton("Register");
-        registerPlayerBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
-        regPanel.add(newPlayerField, BorderLayout.CENTER);
-        regPanel.add(registerPlayerBtn, BorderLayout.EAST);
+        JLabel subtitle = new JLabel("Two-Player Local Game", JLabel.CENTER);
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        subtitle.setForeground(new Color(150, 150, 150));
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        card.add(subtitle);
+        card.add(Box.createVerticalStrut(28));
 
-        // Selection Sub-panel
-        JPanel selectPanel = new JPanel(new GridLayout(2, 2, 10, 15));
-        selectPanel.setOpaque(false);
-        selectPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(223, 230, 233), 1),
-                " Select Players ",
-                0, 0,
-                new Font("SansSerif", Font.BOLD, 14),
-                new java.awt.Color(223, 230, 233)
-        ));
+        // ---- New Game section ----
+        card.add(sectionLabel("NEW GAME"));
+        card.add(Box.createVerticalStrut(10));
+        card.add(fieldRow("White Player Name:", whiteNameField = nameField("White")));
+        card.add(Box.createVerticalStrut(8));
+        card.add(fieldRow("Black Player Name:", blackNameField = nameField("Black")));
+        card.add(Box.createVerticalStrut(16));
 
-        JLabel whiteLabel = new JLabel("White Player: ", JLabel.RIGHT);
-        whiteLabel.setForeground(java.awt.Color.WHITE);
-        whiteLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
-        whitePlayerCombo = new JComboBox<>();
-        whitePlayerCombo.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        startGameBtn = accentButton("Start Game");
+        card.add(startGameBtn);
+        card.add(Box.createVerticalStrut(24));
 
-        JLabel blackLabel = new JLabel("Black Player: ", JLabel.RIGHT);
-        blackLabel.setForeground(java.awt.Color.WHITE);
-        blackLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
-        blackPlayerCombo = new JComboBox<>();
-        blackPlayerCombo.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        // ---- Saved Games section ----
+        card.add(sectionLabel("SAVED GAMES"));
+        card.add(Box.createVerticalStrut(8));
 
-        selectPanel.add(whiteLabel);
-        selectPanel.add(whitePlayerCombo);
-        selectPanel.add(blackLabel);
-        selectPanel.add(blackPlayerCombo);
-
-        JPanel leftCenterPanel = new JPanel(new BorderLayout(15, 15));
-        leftCenterPanel.setOpaque(false);
-        leftCenterPanel.add(regPanel, BorderLayout.NORTH);
-        leftCenterPanel.add(selectPanel, BorderLayout.CENTER);
-
-        startGameBtn = new JButton("⚔ START MATCH ⚔");
-        startGameBtn.setFont(new Font("Georgia", Font.BOLD, 22));
-        startGameBtn.setBackground(new java.awt.Color(9, 132, 227));
-        startGameBtn.setForeground(java.awt.Color.WHITE);
-        startGameBtn.setFocusPainted(false);
-        leftPanel.add(leftCenterPanel, BorderLayout.CENTER);
-        leftPanel.add(startGameBtn, BorderLayout.SOUTH);
-
-        centerPanel.add(leftPanel);
-
-        // Right Panel: Stats & Load Match
-        JPanel rightPanel = new JPanel(new GridLayout(2, 1, 15, 15));
-        rightPanel.setOpaque(false);
-
-        // Leaderboard
-        JPanel leaderPanel = new JPanel(new BorderLayout(5, 5));
-        leaderPanel.setOpaque(false);
-        leaderPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(223, 230, 233), 1),
-                " Leaderboard (Top Players) ",
-                0, 0,
-                new Font("SansSerif", Font.BOLD, 14),
-                new java.awt.Color(223, 230, 233)
-        ));
-        leaderboardModel = new DefaultTableModel(new Object[]{"Player", "Wins", "Losses", "Draws"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
-        };
-        leaderboardTable = new JTable(leaderboardModel);
-        leaderboardTable.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        leaderboardTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
-        JScrollPane leaderScroll = new JScrollPane(leaderboardTable);
-        leaderPanel.add(leaderScroll, BorderLayout.CENTER);
-
-        // Load Games
-        JPanel loadPanel = new JPanel(new BorderLayout(10, 10));
-        loadPanel.setOpaque(false);
-        loadPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(223, 230, 233), 1),
-                " Saved Game Sessions ",
-                0, 0,
-                new Font("SansSerif", Font.BOLD, 14),
-                new java.awt.Color(223, 230, 233)
-        ));
         savedGamesListModel = new DefaultListModel<>();
-        savedGamesList = new JList<>(savedGamesListModel);
+        savedGamesList      = new JList<>(savedGamesListModel);
         savedGamesList.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        JScrollPane loadScroll = new JScrollPane(savedGamesList);
+        savedGamesList.setBackground(new Color(55, 55, 55));
+        savedGamesList.setForeground(TEXT_LIGHT);
+        savedGamesList.setSelectionBackground(ACCENT);
+        savedGamesList.setSelectionForeground(Color.WHITE);
+        savedGamesList.setFixedCellHeight(26);
 
-        JPanel loadButtonsPanel = new JPanel(new GridLayout(1, 2, 10, 10));
-        loadButtonsPanel.setOpaque(false);
-        loadGameBtn = new JButton("Load Game");
-        loadGameBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
-        deleteGameBtn = new JButton("Delete");
-        deleteGameBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
-        loadButtonsPanel.add(loadGameBtn);
-        loadButtonsPanel.add(deleteGameBtn);
+        JScrollPane scroll = new JScrollPane(savedGamesList);
+        scroll.setPreferredSize(new Dimension(380, 100));
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scroll.setBorder(new LineBorder(new Color(80, 80, 80)));
+        card.add(scroll);
+        card.add(Box.createVerticalStrut(8));
 
-        loadPanel.add(loadScroll, BorderLayout.CENTER);
-        loadPanel.add(loadButtonsPanel, BorderLayout.SOUTH);
+        JPanel loadBtns = new JPanel(new GridLayout(1, 2, 8, 0));
+        loadBtns.setOpaque(false);
+        loadBtns.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        loadGameBtn   = plainButton("Load Selected");
+        deleteGameBtn = plainButton("Delete Selected");
+        loadBtns.add(loadGameBtn);
+        loadBtns.add(deleteGameBtn);
+        card.add(loadBtns);
 
-        rightPanel.add(leaderPanel);
-        rightPanel.add(loadPanel);
-
-        centerPanel.add(rightPanel);
-        panel.add(centerPanel, BorderLayout.CENTER);
-
-        return panel;
+        root.add(card);
+        return root;
     }
+
+    // =========================================================== GAME PANEL ==
 
     private JPanel createGamePanel() {
-        JPanel panel = new JPanel(new BorderLayout(15, 15));
-        panel.setBorder(new EmptyBorder(15, 15, 15, 15));
-        panel.setBackground(new java.awt.Color(53, 59, 72));
+        JPanel root = new JPanel(new BorderLayout(10, 10));
+        root.setBackground(BG_DARK);
+        root.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Header Panel: Match Status
-        JPanel headerPanel = new JPanel(new BorderLayout(10, 10));
-        headerPanel.setOpaque(false);
+        // ---- Top bar ----
+        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        topBar.setOpaque(false);
 
-        matchTitleLabel = new JLabel("Match: White vs Black", JLabel.CENTER);
-        matchTitleLabel.setFont(new Font("Georgia", Font.BOLD, 22));
-        matchTitleLabel.setForeground(new java.awt.Color(245, 246, 250));
+        matchTitleLabel = new JLabel("Chess", JLabel.LEFT);
+        matchTitleLabel.setFont(new Font("Georgia", Font.BOLD, 20));
+        matchTitleLabel.setForeground(new Color(205, 170, 100));
 
-        JPanel statusSubPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 5));
-        statusSubPanel.setOpaque(false);
+        JPanel statusPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+        statusPanel.setOpaque(false);
 
-        turnIndicatorLabel = new JLabel("Turn: WHITE", JLabel.CENTER);
-        turnIndicatorLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        turnIndicatorLabel.setForeground(new java.awt.Color(253, 203, 110));
+        turnIndicatorLabel = new JLabel("White's Turn");
+        turnIndicatorLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
+        turnIndicatorLabel.setForeground(TEXT_LIGHT);
 
-        checkStatusLabel = new JLabel("", JLabel.CENTER);
-        checkStatusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        checkStatusLabel.setForeground(new java.awt.Color(235, 77, 75));
+        checkStatusLabel = new JLabel("");
+        checkStatusLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
+        checkStatusLabel.setForeground(new Color(230, 76, 60));
 
-        statusSubPanel.add(turnIndicatorLabel);
-        statusSubPanel.add(checkStatusLabel);
+        statusPanel.add(turnIndicatorLabel);
+        statusPanel.add(checkStatusLabel);
+        topBar.add(matchTitleLabel, BorderLayout.WEST);
+        topBar.add(statusPanel, BorderLayout.EAST);
+        root.add(topBar, BorderLayout.NORTH);
 
-        headerPanel.add(matchTitleLabel, BorderLayout.NORTH);
-        headerPanel.add(statusSubPanel, BorderLayout.SOUTH);
-        panel.add(headerPanel, BorderLayout.NORTH);
-
-        // Center Panel: Chess Board (8x8 Grid Layout)
+        // ---- Board ----
         JPanel boardWrapper = new JPanel(new GridBagLayout());
         boardWrapper.setOpaque(false);
 
-        JPanel gridPanel = new JPanel(new GridLayout(8, 8));
-        gridPanel.setPreferredSize(new Dimension(500, 500));
-        gridPanel.setBorder(BorderFactory.createLineBorder(new java.awt.Color(47, 54, 64), 4));
+        JPanel boardPanel = new JPanel(new GridLayout(8, 8));
+        boardPanel.setPreferredSize(new Dimension(480, 480));
+        boardPanel.setBorder(new LineBorder(ACCENT, 4));
 
-        // Create buttons
-        // In Chess, row 7 is white's back rank visually at the bottom, so we render starting from row 7 down to 0
+        // Build 64 buttons — row 7 at top visually = rank 8
         for (int r = 7; r >= 0; r--) {
             for (int c = 0; c < 8; c++) {
                 JButton btn = new JButton();
+                btn.setFont(new Font("SansSerif", Font.BOLD, 17));
                 btn.setFocusPainted(false);
-                btn.setFont(new Font("SansSerif", Font.BOLD, 18));
-                btn.setOpaque(true);
                 btn.setBorderPainted(false);
-                btn.setBackground(java.awt.Color.WHITE);
-                btn.setForeground(java.awt.Color.BLACK);
+                btn.setOpaque(true);
+                btn.setBackground(((r + c) % 2 == 1) ? BOARD_LIGHT : BOARD_DARK);
                 boardButtons[r][c] = btn;
-                gridPanel.add(btn);
+                boardPanel.add(btn);
             }
         }
-        boardWrapper.add(gridPanel);
-        panel.add(boardWrapper, BorderLayout.CENTER);
+        boardWrapper.add(boardPanel);
+        root.add(boardWrapper, BorderLayout.CENTER);
 
-        // Right Panel: Moves & Database Operations
-        JPanel rightPanel = new JPanel(new BorderLayout(10, 10));
-        rightPanel.setPreferredSize(new Dimension(280, 0));
-        rightPanel.setOpaque(false);
+        // ---- Right sidebar ----
+        JPanel sidebar = new JPanel(new BorderLayout(0, 12));
+        sidebar.setOpaque(false);
+        sidebar.setPreferredSize(new Dimension(220, 0));
 
-        // Move History Panel
-        JPanel histPanel = new JPanel(new BorderLayout(5, 5));
-        histPanel.setOpaque(false);
-        histPanel.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(223, 230, 233), 1),
-                " Move History ",
-                0, 0,
-                new Font("SansSerif", Font.BOLD, 14),
-                new java.awt.Color(223, 230, 233)
-        ));
+        // Move history
+        JPanel histBox = new JPanel(new BorderLayout());
+        histBox.setBackground(BG_PANEL);
+        histBox.setBorder(BorderFactory.createTitledBorder(
+            new LineBorder(new Color(80,80,80)), "Move History",
+            0, 0, new Font("SansSerif", Font.BOLD, 12), TEXT_LIGHT));
+
         moveHistoryArea = new JTextArea();
         moveHistoryArea.setEditable(false);
-        moveHistoryArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        moveHistoryArea.setBackground(new java.awt.Color(47, 54, 64));
-        moveHistoryArea.setForeground(java.awt.Color.WHITE);
+        moveHistoryArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        moveHistoryArea.setBackground(new Color(38, 38, 38));
+        moveHistoryArea.setForeground(TEXT_LIGHT);
+        moveHistoryArea.setBorder(new EmptyBorder(4,6,4,6));
         JScrollPane histScroll = new JScrollPane(moveHistoryArea);
-        histPanel.add(histScroll, BorderLayout.CENTER);
+        histScroll.setBorder(null);
+        histBox.add(histScroll, BorderLayout.CENTER);
+        sidebar.add(histBox, BorderLayout.CENTER);
 
-        // Control buttons
-        JPanel ctrlBtnPanel = new JPanel(new GridLayout(3, 1, 10, 10));
-        ctrlBtnPanel.setOpaque(false);
+        // Buttons
+        JPanel btnBox = new JPanel(new GridLayout(3, 1, 0, 8));
+        btnBox.setOpaque(false);
 
-        saveGameBtn = new JButton("💾 Save Game Session");
-        saveGameBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
+        saveGameBtn = plainButton("Save Game");
+        resignBtn   = plainButton("Resign");
+        resignBtn.setBackground(new Color(180, 50, 40));
+        resignBtn.setForeground(Color.WHITE);
+        backMenuBtn = plainButton("Main Menu");
 
-        resignBtn = new JButton("🏳 Resign Game");
-        resignBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
-        resignBtn.setBackground(new java.awt.Color(235, 77, 75));
-        resignBtn.setForeground(java.awt.Color.WHITE);
-        resignBtn.setFocusPainted(false);
+        btnBox.add(saveGameBtn);
+        btnBox.add(resignBtn);
+        btnBox.add(backMenuBtn);
+        sidebar.add(btnBox, BorderLayout.SOUTH);
 
-        exitBtn = new JButton("🚪 Exit to Main Menu");
-        exitBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
-
-        ctrlBtnPanel.add(saveGameBtn);
-        ctrlBtnPanel.add(resignBtn);
-        ctrlBtnPanel.add(exitBtn);
-
-        rightPanel.add(histPanel, BorderLayout.CENTER);
-        rightPanel.add(ctrlBtnPanel, BorderLayout.SOUTH);
-
-        panel.add(rightPanel, BorderLayout.EAST);
-
-        return panel;
+        root.add(sidebar, BorderLayout.EAST);
+        return root;
     }
 
-    // ------------------------------------------------------------- View Updates
+    // ========================================================= HELPER BUILDERS
 
-    public void showDashboard() {
-        cardLayout.show(containerPanel, "DASHBOARD");
+    private JTextField nameField(String placeholder) {
+        JTextField f = new JTextField(placeholder, 16);
+        f.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        f.setBackground(new Color(60, 60, 60));
+        f.setForeground(TEXT_LIGHT);
+        f.setCaretColor(TEXT_LIGHT);
+        f.setBorder(BorderFactory.createCompoundBorder(
+            new LineBorder(new Color(90,90,90)),
+            new EmptyBorder(4, 8, 4, 8)));
+        f.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        return f;
     }
 
-    public void showGameScreen() {
-        cardLayout.show(containerPanel, "GAME");
+    private JPanel fieldRow(String labelText, JTextField field) {
+        JPanel row = new JPanel(new BorderLayout(8, 0));
+        row.setOpaque(false);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JLabel lbl = new JLabel(labelText);
+        lbl.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lbl.setForeground(TEXT_LIGHT);
+        lbl.setPreferredSize(new Dimension(140, 34));
+        row.add(lbl, BorderLayout.WEST);
+        row.add(field, BorderLayout.CENTER);
+        return row;
     }
 
-    public void updateLeaderboard(List<PlayerProfile> profiles) {
-        leaderboardModel.setRowCount(0);
-        for (PlayerProfile p : profiles) {
-            leaderboardModel.addRow(new Object[]{p.getUsername(), p.getWins(), p.getLosses(), p.getDraws()});
-        }
+    private JLabel sectionLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(new Font("SansSerif", Font.BOLD, 11));
+        lbl.setForeground(new Color(140, 140, 140));
+        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return lbl;
     }
 
-    public void updateSavedGames(List<String> gameNames) {
+    private JButton accentButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btn.setBackground(ACCENT);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        btn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        return btn;
+    }
+
+    private JButton plainButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        btn.setBackground(new Color(65, 65, 65));
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setOpaque(true);
+        return btn;
+    }
+
+    // ============================================================ VIEW UPDATES
+
+    public void showMenu()       { cardLayout.show(containerPanel, "MENU"); }
+    public void showGameScreen() { cardLayout.show(containerPanel, "GAME"); }
+
+    public String getWhiteNameInput() { return whiteNameField.getText().trim(); }
+    public String getBlackNameInput()  { return blackNameField.getText().trim(); }
+
+    public String getSelectedSavedGame() { return savedGamesList.getSelectedValue(); }
+
+    public void updateSavedGames(List<String> names) {
         savedGamesListModel.clear();
-        for (String name : gameNames) {
-            savedGamesListModel.addElement(name);
-        }
+        for (String n : names) savedGamesListModel.addElement(n);
     }
 
-    public String getSelectedSavedGame() {
-        return savedGamesList.getSelectedValue();
+    public void setMatchTitle(String white, String black) {
+        matchTitleLabel.setText(white + " (White)  vs  " + black + " (Black)");
     }
 
-    public String getWhitePlayerSelection() {
-        Object item = whitePlayerCombo.getSelectedItem();
-        return item != null ? item.toString() : null;
+    public void setTurnIndicator(Color color, String playerName) {
+        String side = (color == Color.WHITE) ? "White" : "Black";
+        turnIndicatorLabel.setText(playerName + "'s turn  (" + side + ")");
     }
 
-    public String getBlackPlayerSelection() {
-        Object item = blackPlayerCombo.getSelectedItem();
-        return item != null ? item.toString() : null;
+    public void setCheckStatus(String msg) {
+        checkStatusLabel.setText(msg);
     }
 
-    public String getNewPlayerName() {
-        return newPlayerField.getText().trim();
-    }
-
-    public void clearNewPlayerField() {
-        newPlayerField.setText("");
-    }
-
-    public void populatePlayerCombos(List<PlayerProfile> profiles) {
-        whitePlayerCombo.removeAllItems();
-        blackPlayerCombo.removeAllItems();
-        for (PlayerProfile p : profiles) {
-            whitePlayerCombo.addItem(p.getUsername());
-            blackPlayerCombo.addItem(p.getUsername());
-        }
-        // Set defaults if possible
-        if (profiles.size() >= 2) {
-            blackPlayerCombo.setSelectedIndex(1);
-        }
-    }
-
-    public void setMatchDetails(String white, String black) {
-        matchTitleLabel.setText("Match: " + white + " (White) vs " + black + " (Black)");
-    }
-
-    public void setTurnIndicator(Color color) {
-        String label = (color == Color.WHITE) ? "White's Turn" : "Black's Turn";
-        turnIndicatorLabel.setText(label);
-    }
-
-    public void setCheckStatus(String status) {
-        checkStatusLabel.setText(status);
-    }
-
+    /** Render the board. White pieces = white text on dark bg pill, Black pieces = black text on light bg. */
     public void updateBoard(Board board) {
         for (int r = 0; r < 8; r++) {
             for (int c = 0; c < 8; c++) {
                 JButton btn = boardButtons[r][c];
-                // Reset background to default grid color
-                java.awt.Color bg = ((r + c) % 2 == 1) ? COLOR_LIGHT : COLOR_DARK;
-                btn.setBackground(bg);
-                btn.setForeground(java.awt.Color.BLACK);
+                Color tileBg = ((r + c) % 2 == 1) ? BOARD_LIGHT : BOARD_DARK;
+                btn.setBackground(tileBg);
 
-                Piece piece = board.getPiece(new Position(r, c));
-                if (piece != null) {
-                    btn.setText(getPieceSymbol(piece));
+                Piece p = board.getPiece(new Position(r, c));
+                if (p != null) {
+                    btn.setText(pieceLabel(p));
+                    // White pieces: dark navy text (visible on both light/dark tiles)
+                    // Black pieces: very dark charcoal text, bold — visually distinct from white pieces
+                    if (p.getColor() == Color.WHITE) {
+                        btn.setForeground(new Color(255, 255, 255));
+                        // White tile with white piece needs a shadow bg
+                        if ((r + c) % 2 == 1) {
+                            // light tile — invert button bg to dark so white text readable
+                            btn.setBackground(new Color(100, 80, 60));
+                        }
+                    } else {
+                        btn.setForeground(new Color(15, 15, 15));
+                    }
                 } else {
                     btn.setText("");
+                    btn.setForeground(Color.BLACK);
                 }
             }
         }
     }
 
     public void highlightSquare(Position pos, boolean selected) {
-        if (pos.isValid()) {
-            boardButtons[pos.getRow()][pos.getCol()].setBackground(selected ? COLOR_SELECTED : COLOR_HIGHLIGHT);
+        if (pos != null && pos.isValid()) {
+            boardButtons[pos.getRow()][pos.getCol()]
+                .setBackground(selected ? SEL_COLOR : HINT_COLOR);
         }
     }
 
     public void updateMoveHistory(List<Move> history) {
         StringBuilder sb = new StringBuilder();
-        int count = 1;
+        int n = 1;
         for (int i = 0; i < history.size(); i += 2) {
-            sb.append(count).append(". ").append(history.get(i).toString());
+            sb.append(String.format("%-4d", n))
+              .append(history.get(i).toString());
             if (i + 1 < history.size()) {
                 sb.append("   ").append(history.get(i + 1).toString());
             }
             sb.append("\n");
-            count++;
+            n++;
         }
         moveHistoryArea.setText(sb.toString());
-        // Auto-scroll to bottom
         moveHistoryArea.setCaretPosition(moveHistoryArea.getDocument().getLength());
     }
 
-    public String showSaveGameDialog() {
-        return JOptionPane.showInputDialog(this, "Enter a name for this save file:", "Save Game", JOptionPane.QUESTION_MESSAGE);
-    }
+    // ----------------------------------------------------------- Piece Labels
 
-    public int showConfirm(String title, String message) {
-        return JOptionPane.showConfirmDialog(this, message, title, JOptionPane.YES_NO_OPTION);
-    }
-
-    public void showMessage(String title, String message) {
-        JOptionPane.showMessageDialog(this, message, title, JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    public String showPromotionDialog() {
-        Object[] options = {"Queen (Q)", "Rook (R)", "Bishop (B)", "Knight (N)"};
-        int val = JOptionPane.showOptionDialog(this,
-                "Pawn reached the end. Select piece to promote to:",
-                "Pawn Promotion",
-                JOptionPane.YES_NO_CANCEL_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                options,
-                options[0]);
-        switch (val) {
-            case 1:  return "R";
-            case 2:  return "B";
-            case 3:  return "N";
-            default: return "Q";
-        }
-    }
-
-    private String getPieceSymbol(Piece p) {
-        if (p == null) return "";
-        boolean isWhite = p.getColor() == Color.WHITE;
-        String type = p.getType();
+    /** Returns piece letter. White = UPPERCASE, Black = lowercase. */
+    private String pieceLabel(Piece p) {
+        String t = p.getType();
         String letter;
-        switch (type) {
+        switch (t) {
             case "King":   letter = "K"; break;
             case "Queen":  letter = "Q"; break;
             case "Rook":   letter = "R"; break;
@@ -473,41 +398,49 @@ public class GUIDisplay extends JFrame {
             case "Pawn":   letter = "P"; break;
             default:       return "";
         }
-        // White = uppercase, Black = lowercase so they look distinct
-        return isWhite ? letter : letter.toLowerCase();
+        return (p.getColor() == Color.WHITE) ? letter : letter.toLowerCase();
     }
 
-    // ----------------------------------------------------------- Event Listeners
+    // ----------------------------------------------------------- Dialogs
 
-    public void addBoardButtonListener(int r, int c, ActionListener listener) {
-        boardButtons[r][c].addActionListener(listener);
+    public String showSaveDialog() {
+        return JOptionPane.showInputDialog(this, "Save name:", "Save Game", JOptionPane.PLAIN_MESSAGE);
     }
 
-    public void addRegisterBtnListener(ActionListener listener) {
-        registerPlayerBtn.addActionListener(listener);
+    public boolean showConfirm(String title, String msg) {
+        return JOptionPane.showConfirmDialog(this, msg, title, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
 
-    public void addStartMatchListener(ActionListener listener) {
-        startGameBtn.addActionListener(listener);
+    public void showMessage(String title, String msg) {
+        JOptionPane.showMessageDialog(this, msg, title, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    public void addLoadGameListener(ActionListener listener) {
-        loadGameBtn.addActionListener(listener);
+    public String showPromotionDialog() {
+        Object[] opts = {"Queen", "Rook", "Bishop", "Knight"};
+        int v = JOptionPane.showOptionDialog(this,
+            "Promote pawn to:", "Pawn Promotion",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+            null, opts, opts[0]);
+        switch (v) { case 1: return "R"; case 2: return "B"; case 3: return "N"; default: return "Q"; }
     }
 
-    public void addDeleteGameListener(ActionListener listener) {
-        deleteGameBtn.addActionListener(listener);
+    // ----------------------------------------------------------- Listeners
+
+    public void addStartMatchListener(ActionListener l)  { startGameBtn.addActionListener(l); }
+    public void addLoadGameListener(ActionListener l)    { loadGameBtn.addActionListener(l); }
+    public void addDeleteGameListener(ActionListener l)  { deleteGameBtn.addActionListener(l); }
+    public void addSaveGameListener(ActionListener l)    { saveGameBtn.addActionListener(l); }
+    public void addResignListener(ActionListener l)      { resignBtn.addActionListener(l); }
+    public void addBackMenuListener(ActionListener l)    { backMenuBtn.addActionListener(l); }
+
+    public void addBoardButtonListener(int r, int c, ActionListener l) {
+        boardButtons[r][c].addActionListener(l);
     }
 
-    public void addSaveGameListener(ActionListener listener) {
-        saveGameBtn.addActionListener(listener);
-    }
-
-    public void addResignListener(ActionListener listener) {
-        resignBtn.addActionListener(listener);
-    }
-
-    public void addExitListener(ActionListener listener) {
-        exitBtn.addActionListener(listener);
-    }
+    // ---- Kept for leaderboard/player combo compatibility (no-op if not used) ----
+    public void updateLeaderboard(List<PlayerProfile> profiles) { /* not shown in simplified menu */ }
+    public void populatePlayerCombos(List<PlayerProfile> profiles) { /* replaced by name text fields */ }
+    public void clearNewPlayerField() { /* no longer used */ }
+    public String getNewPlayerName()  { return ""; }
+    public void addRegisterBtnListener(ActionListener l) { /* removed */ }
 }
