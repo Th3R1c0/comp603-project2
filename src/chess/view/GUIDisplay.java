@@ -2,7 +2,6 @@ package chess.view;
 
 import chess.database.PlayerProfile;
 import chess.model.Board;
-import chess.model.Color;
 import chess.model.Move;
 import chess.model.Position;
 import chess.pieces.Piece;
@@ -320,8 +319,8 @@ public class GUIDisplay extends JFrame {
         matchTitleLabel.setText(white + " (White)  vs  " + black + " (Black)");
     }
 
-    public void setTurnIndicator(Color color, String playerName) {
-        String side = (color == Color.WHITE) ? "White" : "Black";
+    public void setTurnIndicator(chess.model.Color color, String playerName) {
+        String side = (color == chess.model.Color.WHITE) ? "White" : "Black";
         turnIndicatorLabel.setText(playerName + "'s turn  (" + side + ")");
     }
 
@@ -329,7 +328,7 @@ public class GUIDisplay extends JFrame {
         checkStatusLabel.setText(msg);
     }
 
-    /** Render the board. White pieces = white text on dark bg pill, Black pieces = black text on light bg. */
+    /** Render the board. White pieces = white text, Black pieces = black text. */
     public void updateBoard(Board board) {
         for (int r = 0; r < 8; r++) {
             for (int c = 0; c < 8; c++) {
@@ -340,15 +339,10 @@ public class GUIDisplay extends JFrame {
                 Piece p = board.getPiece(new Position(r, c));
                 if (p != null) {
                     btn.setText(pieceLabel(p));
-                    // White pieces: dark navy text (visible on both light/dark tiles)
-                    // Black pieces: very dark charcoal text, bold — visually distinct from white pieces
-                    if (p.getColor() == Color.WHITE) {
-                        btn.setForeground(new Color(255, 255, 255));
-                        // White tile with white piece needs a shadow bg
-                        if ((r + c) % 2 == 1) {
-                            // light tile — invert button bg to dark so white text readable
-                            btn.setBackground(new Color(100, 80, 60));
-                        }
+                    if (p.getColor() == chess.model.Color.WHITE) {
+                        // White piece on light tile — darken tile so white text is readable
+                        if ((r + c) % 2 == 1) btn.setBackground(new Color(100, 80, 60));
+                        btn.setForeground(Color.WHITE);
                     } else {
                         btn.setForeground(new Color(15, 15, 15));
                     }
@@ -398,7 +392,7 @@ public class GUIDisplay extends JFrame {
             case "Pawn":   letter = "P"; break;
             default:       return "";
         }
-        return (p.getColor() == Color.WHITE) ? letter : letter.toLowerCase();
+        return (p.getColor() == chess.model.Color.WHITE) ? letter : letter.toLowerCase();
     }
 
     // ----------------------------------------------------------- Dialogs
