@@ -14,12 +14,24 @@ import java.sql.Statement;
 public class DatabaseManager {
 
     private static DatabaseManager instance;
-    private static final String DB_URL = "jdbc:derby:chessDB;create=true";
+
+    // Store DB in user home so path is always consistent regardless of working directory
+    private static final String DB_PATH = System.getProperty("user.home") + "/chessDB";
+    private static final String DB_URL  = "jdbc:derby:" + DB_PATH + ";create=true";
 
     private DatabaseManager() {
-        // Derby 10.15+ auto-registers its driver via JDBC 4.0 service loader.
-        // Class.forName() is not needed and is intentionally omitted.
         initializeDatabase();
+        // Ensure Derby shuts down cleanly on JVM exit to avoid stale db.lck files
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                DriverManager.getConnection("jdbc:derby:" + DB_PATH + ";shutdown=true");
+            } catch (SQLException se) {
+                // XJ015 = full engine shutdown (ok), 08006 = single DB shutdown (ok)
+                if (!se.getSQLState().equals("XJ015") && !se.getSQLState().equals("08006")) {
+                    System.err.println("Derby shutdown error: " + se.getMessage());
+                }
+            }
+        }));
     }
 
     public static synchronized DatabaseManager getInstance() {
@@ -32,6 +44,7 @@ public class DatabaseManager {
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(DB_URL);
     }
+
 
     private void initializeDatabase() {
         try (Connection conn = getConnection()) {
@@ -81,19 +94,4 @@ public class DatabaseManager {
         }
     }
 
-    /**
-     * Shut down the embedded Derby database engine.
-     * Expected behavior: throws SQLException with SQLState "XJ015" or "08006".
-     */
-    public static void shutdown() {
-        try {
-            DriverManager.getConnection("jdbc:derby:;shutdown=true");
-        } catch (SQLException se) {
-            if (se.getSQLState().equals("XJ015") || se.getSQLState().equals("08006")) {
-                System.out.println("Derby shut down successfully.");
-            } else {
-                System.err.println("Derby shut down with an error: " + se.getMessage());
-            }
-        }
-    }
 }
