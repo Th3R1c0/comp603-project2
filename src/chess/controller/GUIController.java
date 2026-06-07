@@ -258,17 +258,22 @@ public class GUIController {
             view.showMessage("Save Game", "No active game to save.");
             return;
         }
-        String name = view.showSaveDialog();
-        if (name == null || name.trim().isEmpty()) return;
-        name = name.trim();
 
+        // First save: ask for a name and lock it in
+        if (currentSaveName == null) {
+            String name = view.showSaveDialog();
+            if (name == null || name.trim().isEmpty()) return;
+            currentSaveName = name.trim();
+        }
+
+        // Always overwrite the same save slot from here on
         GameState state = new GameState(board, currentTurn, moveCount);
-        if (savedGameDAO.saveGame(name, whitePlayer, blackPlayer, state)) {
-            currentSaveName = name;   // update tracked save name
-            view.showMessage("Saved", "Game saved as \"" + name + "\".");
+        if (savedGameDAO.saveGame(currentSaveName, whitePlayer, blackPlayer, state)) {
+            view.showMessage("Saved", "Game saved as \"" + currentSaveName + "\".");
             refreshSavedGamesList();
         } else {
-            view.showMessage("Save Error", "Could not save the game.");
+            view.showMessage("Save Error", "Could not save the game. Check the database connection.");
+            currentSaveName = null; // reset so user can try naming it again
         }
     }
 
